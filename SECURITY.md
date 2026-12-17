@@ -20,6 +20,7 @@ Please don't open a public issue. Use GitHub's **Report a vulnerability** button
 | Injection | All database access goes through Prisma's parameterized queries; IDs are format-checked; text input is trimmed, length-limited and stripped of control characters. |
 | Broken access control | Every server action re-checks the signed-in user and role; investors can only cancel their own commitments; admins can only decide pending listings. |
 | Race conditions | Investments are checked and written in a serializable transaction, so concurrent requests can't exceed a round's maximum or an investor's Reg CF limit. |
+| Destructive scripts | The seed script refuses to wipe a non-local database unless the target host is confirmed explicitly. |
 | Oversized requests | Server action bodies are capped at 100 KB. |
 | Information leaks | `X-Powered-By` removed; unexpected errors are logged server-side and users see a generic message; waitlist responses don't reveal whether an email already exists. |
 | Vulnerable dependencies | CI fails on high/critical `npm audit` findings and on risky new dependencies in PRs; Dependabot opens weekly update PRs. |
@@ -31,4 +32,4 @@ Please don't open a public issue. Use GitHub's **Report a vulnerability** button
 
 - Rate limits live in memory, which only works for a single server instance. Move them to a shared store such as Redis when scaling out.
 - Demo sign-in must be replaced with real authentication (MFA for admins) and the regulated partner's KYC/AML.
-- SQLite is for local use; use Postgres with least-privilege credentials in production.
+- Use a least-privilege database role for the app in production (migrations can use a separate owner role).

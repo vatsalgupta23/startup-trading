@@ -9,13 +9,29 @@ single holder on the startup's cap table.
 
 ## Run it
 
+Needs Node 22 and Docker (for the local Postgres database).
+
 ```bash
 npm install
-npm run db:setup   # creates prisma/dev.db and loads demo data
+cp .env.example .env
+npm run db:up      # starts Postgres in Docker on localhost:5433
+npm run db:setup   # applies migrations and loads demo data
 npm run dev        # http://localhost:3000
 ```
 
-`npm run db:seed` resets the demo data at any time.
+- `npm run db:seed` resets the demo data. It refuses to wipe a non-local database unless you set
+  `SEED_CONFIRM_RESET=<that host>`.
+- After changing `prisma/schema.prisma`, run `npm run db:migrate` to create a migration. CI fails if the
+  schema and migrations drift apart.
+
+## Deploying (Vercel)
+
+1. In the Vercel project, add a Postgres database: **Storage → Create Database → Neon**, connected to
+   this project with the environment variable prefix **`NEON`**. That sets `NEON_DATABASE_URL` (pooled)
+   and `NEON_DATABASE_URL_UNPOOLED` (direct), which `prisma/schema.prisma` reads.
+2. Add `SESSION_SECRET` (`openssl rand -hex 32`) under **Settings → Environment Variables**.
+3. Redeploy. The `vercel-build` script runs `prisma migrate deploy` before `next build`, so the tables are
+   created on deploy.
 
 ## Demo accounts (pick one at `/login`)
 
@@ -69,4 +85,4 @@ npm run dev        # http://localhost:3000
 3. Issuer disclosures (Form C data, financials) and document uploads.
 4. Investor updates and notifications.
 5. Secondary market listings through an ATS partner after the lockup.
-6. Switch to Postgres for production (change `provider` in the schema).
+6. Give production a least-privilege database role and enable point-in-time backups.

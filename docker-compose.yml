@@ -1,0 +1,21 @@
+# Local development database. Start with `docker compose up -d db`.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: startup
+      POSTGRES_PASSWORD: startup-dev-only
+      POSTGRES_DB: startup_trading
+    ports:
+      # Bound to localhost only, on 5433 so it doesn't clash with a locally installed Postgres.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U startup -d startup_trading"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
