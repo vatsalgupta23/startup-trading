@@ -1,11 +1,15 @@
-// Data model for the MVP. SQLite locally; switch provider to postgresql for production.
+// Data model for the MVP. PostgreSQL everywhere: Docker locally (docker-compose.yml),
+// a service container in CI, and a hosted database (e.g. Neon via Vercel) in production.
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // Pooled connection used by the app at runtime.
+  url       = env("DATABASE_URL")
+  // Direct (unpooled) connection used for migrations. Same as DATABASE_URL when there is no pooler.
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model User {
@@ -56,6 +60,9 @@ model Investment {
   user        User     @relation(fields: [userId], references: [id])
   startupId   String
   startup     Startup  @relation(fields: [startupId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([startupId, status])
 }
 
 model WaitlistEntry {

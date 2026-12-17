@@ -3,7 +3,27 @@ import { PrismaClient } from "@prisma/client";
 const db = new PrismaClient();
 const days = (n: number) => new Date(Date.now() + n * 86400_000);
 
+// The seed wipes every table. Only allow it against a local database unless explicitly confirmed,
+// so a stray `npm run db:seed` with production credentials can't destroy real data.
+function assertSafeTarget() {
+  const url = process.env.DATABASE_URL ?? "";
+  let host = "";
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    throw new Error("DATABASE_URL is missing or invalid.");
+  }
+  const local = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
+  if (!local && process.env.SEED_CONFIRM_RESET !== host) {
+    throw new Error(
+      `Refusing to wipe and seed the remote database at "${host}". ` +
+        `If you really mean it, set SEED_CONFIRM_RESET=${host} and run again.`,
+    );
+  }
+}
+
 async function main() {
+  assertSafeTarget();
   await db.investment.deleteMany();
   await db.startup.deleteMany();
   await db.waitlistEntry.deleteMany();

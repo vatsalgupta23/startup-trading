@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DATABASE_URL: file:./ci.db
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/startup_trading
+  DATABASE_URL_UNPOOLED: postgresql://ci:ci@localhost:5432/startup_trading
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
@@ -21,6 +22,20 @@ jobs:
     name: Lint, type-check, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: startup_trading
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d startup_trading"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +58,20 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Apply migrations to a fresh database
+        run: npx prisma migrate deploy
+
+      - name: Check migrations match the schema (no drift)
+        run: |
+          npx prisma migrate diff \
+            --from-url "$DATABASE_URL" \
+            --to-schema-datamodel prisma/schema.prisma \
+            --exit-code \
+            || { echo "::error::prisma/schema.prisma has changes with no migration. Run 'npm run db:migrate'."; exit 1; }
+
+      - name: Seed demo data
+        run: npm run db:seed
+
       - name: Production build
         run: npm run build
 
@@ -51,7 +80,6 @@ jobs:
           ENABLE_DEMO_LOGIN: "true"
         run: |
           export SESSION_SECRET="$(openssl rand -hex 32)"
-          npx prisma db push --skip-generate
           npx next start -p 3000 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
           headers="$(curl -sSI http://localhost:3000/)"
@@ -62,6 +90,11 @@ jobs:
           if echo "$headers" | grep -qi "^x-powered-by:"; then echo "X-Powered-By should be hidden"; exit 1; fi
           code="$(curl -s -o /dev/null -w '%{http_code}' --cookie 'st_session=admin.9999999999999.forged' http://localhost:3000/admin)"
           [ "$code" = "307" ] || { echo "Forged session was not rejected (got $code)"; exit 1; }
+          # Pages that read the database must render (catches a broken DB connection or migration).
+          for path in / /startups /startups/greenloop; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$path")"
+            [ "$code" = "200" ] || { echo "$path returned $code"; exit 1; }
+          done
 
       - name: Dependency audit (fail on high/critical)
         run: npm audit --audit-level=high

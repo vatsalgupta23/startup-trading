@@ -18,6 +18,22 @@ const TOO_MANY: FormState = { error: "Too many attempts. Please wait a minute an
 
 class UserFacingError extends Error {}
 
+/**
+ * Postgres aborts one of two conflicting serializable transactions (Prisma error P2034).
+ * That's the protection working; retry a few times so the user doesn't see a spurious error.
+ */
+async function withSerializationRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await run();
+    } catch (e) {
+      const conflict = e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2034";
+      if (!conflict || i >= attempts) throw e;
+      await new Promise((r) => setTimeout(r, 20 * i + Math.random() * 30));
+    }
+  }
+}
+
 export async function signIn(formData: FormData) {
   if (!env.demoLoginEnabled) redirect("/login");
   if (!(await allow("signin", 10, MINUTE))) redirect("/login");
@@ -50,7 +66,7 @@ export async function invest(_prev: FormState, formData: FormData): Promise<Form
   try {
     // Re-check every limit inside a serializable transaction so two simultaneous commitments
     // can't both squeeze past the round maximum or the investor's annual limit.
-    const startup = await db.$transaction(
+    const startup = await withSerializationRetry(() => db.$transaction(
       async (tx) => {
         const startup = await tx.startup.findUnique({ where: { id: startupId } });
         if (!startup || startup.status !== "LIVE") throw new UserFacingError("This offering is not open.");
@@ -92,8 +108,8 @@ export async function invest(_prev: FormState, formData: FormData): Promise<Form
         await tx.investment.create({ data: { userId: user.id, startupId, amountUsd: amount } });
         return startup;
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 10_000, timeout: 10_000 },
+    ));
 
     revalidatePath(`/startups/${startup.slug}`);
     revalidatePath("/portfolio");
