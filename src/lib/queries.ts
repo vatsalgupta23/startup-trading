@@ -11,15 +11,6 @@ export async function investedLast12MonthsUsd(userId: string) {
   return agg._sum.amountUsd ?? 0;
 }
 
-export async function raisedUsd(startupId: string) {
-  const agg = await db.investment.aggregate({
-    where: { startupId, status: { not: "CANCELLED" } },
-    _sum: { amountUsd: true },
-    _count: { userId: true },
-  });
-  return { raised: agg._sum.amountUsd ?? 0, commitments: agg._count.userId };
-}
-
 /** Live offerings with the amount raised so far. */
 export async function liveStartups() {
   const startups = await db.startup.findMany({

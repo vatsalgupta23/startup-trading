@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { submitStartup, type FormState } from "@/app/actions";
 import { FormMessage } from "./FormMessage";
+import { LIMITS } from "@/lib/validation";
 
 const text = [
   ["name", "Company name", "GreenLoop"],
@@ -27,13 +28,13 @@ export function RaiseForm() {
         {text.map(([name, label, ph]) => (
           <div key={name}>
             <label className="label" htmlFor={name}>{label}</label>
-            <input id={name} name={name} placeholder={ph} className="input" required />
+            <input id={name} name={name} placeholder={ph} maxLength={LIMITS[name]} className="input" required />
           </div>
         ))}
       </div>
       <div>
         <label className="label" htmlFor="description">What you&apos;re building and why now</label>
-        <textarea id="description" name="description" rows={4} className="input" required />
+        <textarea id="description" name="description" rows={4} maxLength={LIMITS.description} className="input" required />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {numbers.map(([name, label, def]) => (
