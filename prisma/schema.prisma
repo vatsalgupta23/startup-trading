@@ -1,0 +1,66 @@
+// Data model for the MVP. SQLite locally; switch provider to postgresql for production.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String        @id @default(cuid())
+  name             String
+  email            String        @unique
+  role             String        @default("INVESTOR") // INVESTOR | FOUNDER | ADMIN
+  accredited       Boolean       @default(false)
+  // Used for the Reg CF 12-month investment limit (non-accredited investors).
+  annualIncomeUsd Int          @default(0)
+  netWorthUsd    Int           @default(0)
+  createdAt        DateTime      @default(now())
+  investments      Investment[]
+  startups         Startup[]
+}
+
+model Startup {
+  id                     String       @id @default(cuid())
+  slug                   String       @unique
+  name                   String
+  tagline                String
+  description            String
+  industry               String
+  location               String
+  // DRAFT | PENDING_REVIEW | LIVE | FUNDED | CLOSED | REJECTED
+  status                 String       @default("PENDING_REVIEW")
+  offeringType           String       @default("REG_CF")
+  // Investors buy units of a crowdfunding SPV, which is the single holder on the startup's cap table.
+  spvName                String
+  targetUsd            Int
+  maxUsd               Int
+  minInvestmentUsd     Int          @default(100)
+  preMoneyValuationUsd Int
+  closesAt               DateTime
+  createdAt              DateTime     @default(now())
+  founderId              String
+  founder                User         @relation(fields: [founderId], references: [id])
+  investments            Investment[]
+}
+
+model Investment {
+  id          String   @id @default(cuid())
+  amountUsd Int
+  // COMMITTED (cancellable) | CANCELLED | SETTLED (funds released after close)
+  status      String   @default("COMMITTED")
+  createdAt   DateTime @default(now())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  startupId   String
+  startup     Startup  @relation(fields: [startupId], references: [id])
+}
+
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  role      String   // INVESTOR | FOUNDER
+  createdAt DateTime @default(now())
+}
