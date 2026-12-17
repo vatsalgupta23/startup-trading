@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: file:./ci.db
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  build-and-test:
+    name: Lint, type-check, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install (clean, from lockfile)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Smoke test production server
+        env:
+          ENABLE_DEMO_LOGIN: "true"
+        run: |
+          export SESSION_SECRET="$(openssl rand -hex 32)"
+          npx prisma db push --skip-generate
+          npx next start -p 3000 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
+          headers="$(curl -sSI http://localhost:3000/)"
+          echo "$headers"
+          echo "$headers" | grep -qi "^content-security-policy: .*nonce-" || { echo "CSP with nonce missing"; exit 1; }
+          echo "$headers" | grep -qi "^strict-transport-security:" || { echo "HSTS missing"; exit 1; }
+          echo "$headers" | grep -qi "^x-frame-options: DENY" || { echo "X-Frame-Options missing"; exit 1; }
+          if echo "$headers" | grep -qi "^x-powered-by:"; then echo "X-Powered-By should be hidden"; exit 1; fi
+          code="$(curl -s -o /dev/null -w '%{http_code}' --cookie 'st_session=admin.9999999999999.forged' http://localhost:3000/admin)"
+          [ "$code" = "307" ] || { echo "Forged session was not rejected (got $code)"; exit 1; }
+
+      - name: Dependency audit (fail on high/critical)
+        run: npm audit --audit-level=high
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

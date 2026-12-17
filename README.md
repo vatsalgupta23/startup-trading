@@ -48,6 +48,20 @@ npm run dev        # http://localhost:3000
 - `src/app/actions.ts`: server actions (invest, cancel, submit, review, waitlist, demo sign-in).
 - `src/lib/session.ts`: cookie-based demo sign-in. Replace with real auth and KYC.
 
+## Workflow, CI and security
+
+- Work happens on `feature/*` or `fix/*` branches and lands on `main` through a pull request once CI is green.
+- **CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every PR and push to `main`:
+  - clean install
+  - lint, type-check and unit tests (`npm test`)
+  - production build
+  - a smoke test against the built server that checks the security headers and that forged sessions are rejected
+  - `npm audit` (fails on high/critical), a Gitleaks secret scan, and dependency review on PRs
+- **CodeQL** runs on PRs, on `main` and weekly. **Dependabot** opens weekly update PRs.
+- Security measures and how to report issues are in [SECURITY.md](SECURITY.md).
+- Production needs `SESSION_SECRET` set (see `.env.example`). Demo sign-in is off in production.
+- `npm run build && node scripts/start-prod-local.mjs` runs the production build locally on port 3002.
+
 ## Next steps toward a real launch
 
 1. Real auth, plus KYC/AML through the regulated partner.
