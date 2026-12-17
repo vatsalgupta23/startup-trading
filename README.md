@@ -27,7 +27,8 @@ npm run dev        # http://localhost:3000
 ## Deploying (Vercel)
 
 1. In the Vercel project, add a Postgres database: **Storage → Create Database → Neon**, connected to
-   this project. It sets `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct).
+   this project with the environment variable prefix **`NEON`**. That sets `NEON_DATABASE_URL` (pooled)
+   and `NEON_DATABASE_URL_UNPOOLED` (direct), which `prisma/schema.prisma` reads.
 2. Add `SESSION_SECRET` (`openssl rand -hex 32`) under **Settings → Environment Variables**.
 3. Redeploy. The `vercel-build` script runs `prisma migrate deploy` before `next build`, so the tables are
    created on deploy.

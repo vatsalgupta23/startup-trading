@@ -7,9 +7,9 @@ generator client {
 datasource db {
   provider  = "postgresql"
   // Pooled connection used by the app at runtime.
-  url       = env("DATABASE_URL")
-  // Direct (unpooled) connection used for migrations. Same as DATABASE_URL when there is no pooler.
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  url       = env("NEON_DATABASE_URL")
+  // Direct (unpooled) connection used for migrations. Same as NEON_DATABASE_URL when there is no pooler.
+  directUrl = env("NEON_DATABASE_URL_UNPOOLED")
 }
 
 model User {
