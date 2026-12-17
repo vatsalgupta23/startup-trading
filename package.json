@@ -14,7 +14,7 @@
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d --wait db",
     "db:migrate": "prisma migrate dev",
-    "vercel-build": "prisma migrate deploy && next build"
+    "vercel-build": "prisma migrate deploy && tsx prisma/seed-if-empty.ts && next build"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
