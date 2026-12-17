@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StartupTrading (MVP prototype)
 
-## Getting Started
+A platform where people invest small amounts in early-stage startups and own a fraction of them. It's built
+around **Regulation Crowdfunding (Reg CF)**: investors buy units of a crowdfunding SPV, and the SPV appears as a
+single holder on the startup's cap table.
 
-First, run the development server:
+> Prototype only. No real money moves. Before launch, investments must route through a registered funding portal or
+> broker-dealer, plus an escrow agent and a transfer agent. Resale needs a registered ATS partner.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run db:setup   # creates prisma/dev.db and loads demo data
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run db:seed` resets the demo data at any time.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo accounts (pick one at `/login`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Account | What to try |
+| --- | --- |
+| Sam (non-accredited) | Invest, hit the $3,400/yr Reg CF limit, cancel a commitment |
+| Priya (accredited) | Invest without a limit |
+| Maya (founder) | Submit a raise at `/raise` |
+| Platform Admin | Approve or reject raises at `/admin` |
 
-## Learn More
+## What's in it
 
-To learn more about Next.js, take a look at the following resources:
+- **Browse raises** (`/startups`): live offerings, filter by industry, progress against target and max.
+- **Startup page** (`/startups/[slug]`): details, valuation, the SPV cap table with each investor's fractional
+  share, and the invest box.
+- **Investing:** minimum amount, round allocation left, 12-month Reg CF limit per investor, risk acknowledgement,
+  no new commitments within 48h of close.
+- **Portfolio** (`/portfolio`): holdings at cost, ownership %, remaining Reg CF room, cancel within the
+  window, and the date each holding becomes resellable (1-year lockup).
+- **Raise money** (`/raise`): founder submission with Reg CF checks ($5M cap, 21-day minimum) → pending review.
+- **Review queue** (`/admin`): approve or reject listings, and see waitlist counts.
+- **Resale market** (`/market`): placeholder explaining the ATS-based resale flow.
+- **Waitlist** on the home page.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Where things live
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `prisma/schema.prisma`: data model (User, Startup, Investment, WaitlistEntry). Money is stored in whole USD.
+- `src/lib/compliance.ts`: Reg CF rules (investor limits, cancellation cutoff, lockup, ownership math).
+  **Verify the thresholds with securities counsel.** The SEC adjusts them periodically.
+- `src/app/actions.ts`: server actions (invest, cancel, submit, review, waitlist, demo sign-in).
+- `src/lib/session.ts`: cookie-based demo sign-in. Replace with real auth and KYC.
 
-## Deploy on Vercel
+## Next steps toward a real launch
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Real auth, plus KYC/AML through the regulated partner.
+2. Integrate the funding portal or broker-dealer and escrow APIs where `TODO(partner)` sits in `invest`.
+3. Issuer disclosures (Form C data, financials) and document uploads.
+4. Investor updates and notifications.
+5. Secondary market listings through an ATS partner after the lockup.
+6. Switch to Postgres for production (change `provider` in the schema).
