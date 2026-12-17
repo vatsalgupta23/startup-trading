@@ -16,11 +16,6 @@ export function pct(fraction: number): string {
   return `${p.toFixed(digits)}%`;
 }
 
-export function parseDollars(input: FormDataEntryValue | null): number {
-  const n = Number(String(input ?? "").replace(/[$,\s]/g, ""));
-  return Number.isFinite(n) && Number.isInteger(n) ? n : NaN;
-}
-
 export function shortDate(d: Date): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }

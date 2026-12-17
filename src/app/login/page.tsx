@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 import { annualLimitUsd } from "@/lib/compliance";
 import { usd } from "@/lib/money";
 import { signIn } from "../actions";
@@ -7,6 +8,14 @@ export const dynamic = "force-dynamic";
 
 // Demo sign-in: pick a seeded account. Replace with real auth + KYC before any launch.
 export default async function LoginPage() {
+  if (!env.demoLoginEnabled) {
+    return (
+      <div className="max-w-xl">
+        <h1 className="text-3xl font-semibold tracking-tight">Sign in</h1>
+        <p className="text-muted mt-2">Sign-in isn&apos;t available yet. Join the waitlist on the home page for early access.</p>
+      </div>
+    );
+  }
   const users = await db.user.findMany({ orderBy: { createdAt: "asc" } });
   return (
     <div className="max-w-xl">
