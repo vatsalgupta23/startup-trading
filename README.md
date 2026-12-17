@@ -32,6 +32,10 @@ npm run dev        # http://localhost:3000
 2. Add `SESSION_SECRET` (`openssl rand -hex 32`) under **Settings → Environment Variables**.
 3. Redeploy. The `vercel-build` script runs `prisma migrate deploy` before `next build`, so the tables are
    created on deploy.
+4. Optional public demo: set `ENABLE_DEMO_LOGIN=true` (Production). This turns on the demo account picker,
+   and the build then fills an **empty** database with the demo data (`prisma/seed-if-empty.ts`). It never
+   deletes or overwrites rows. Anyone can then sign in as any demo user, including the admin, so leave it
+   off once real users sign up.
 
 ## Demo accounts (pick one at `/login`)
 
@@ -75,7 +79,7 @@ npm run dev        # http://localhost:3000
   - `npm audit` (fails on high/critical), a Gitleaks secret scan, and dependency review on PRs
 - **CodeQL** runs on PRs, on `main` and weekly. **Dependabot** opens weekly update PRs.
 - Security measures and how to report issues are in [SECURITY.md](SECURITY.md).
-- Production needs `SESSION_SECRET` set (see `.env.example`). Demo sign-in is off in production.
+- Production needs `SESSION_SECRET` set (see `.env.example`). Demo sign-in is off in production unless `ENABLE_DEMO_LOGIN=true`.
 - `npm run build && node scripts/start-prod-local.mjs` runs the production build locally on port 3002.
 
 ## Next steps toward a real launch
