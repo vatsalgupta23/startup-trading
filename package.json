@@ -17,7 +17,7 @@
     "vercel-build": "prisma migrate deploy && tsx prisma/seed-if-empty.ts && next build"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3",
+    "@prisma/client": "^7.10.1",
     "next": "^15.5.31",
     "react": "19.1.0",
     "react-dom": "19.1.0",
