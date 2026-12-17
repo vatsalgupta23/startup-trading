@@ -10,7 +10,7 @@ Please don't open a public issue. Use GitHub's **Report a vulnerability** button
 | Threat | Protection |
 | --- | --- |
 | Session forgery / account takeover | Session cookie is HMAC-SHA256 signed with `SESSION_SECRET`, expires after 8 hours, and is `HttpOnly`, `SameSite=Lax` and `Secure` in production. Signature checks are constant-time. |
-| Demo backdoor | The demo account picker is disabled in production unless `ENABLE_DEMO_LOGIN=true` is set explicitly. |
+| Demo backdoor | The demo account picker is disabled in production unless `ENABLE_DEMO_LOGIN=true` is set explicitly. The public demo deployment sets it on purpose and holds only fictional data; it must be off before any real user data exists. |
 | Missing secrets | The app refuses to run in production without a `SESSION_SECRET` of at least 32 characters. |
 | XSS | Strict Content-Security-Policy with a per-request nonce and `strict-dynamic`; React escapes all rendered data. |
 | Clickjacking | `frame-ancestors 'none'` and `X-Frame-Options: DENY`. |
